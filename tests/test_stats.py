@@ -15,11 +15,13 @@ def _crear_link(client: TestClient) -> str:
     return response.json()["code"]
 
 
-def test_stats_cuenta_hits_y_ultimo_acceso(client: TestClient) -> None:
+def test_stats_cuenta_hits_y_ultimo_acceso(
+    client: TestClient, auth_headers: dict[str, str]
+) -> None:
     code = _crear_link(client)
     for _ in range(3):
         client.get(f"/{code}", follow_redirects=False)
-    response = client.get(f"/links/{code}/stats")
+    response = client.get(f"/links/{code}/stats", headers=auth_headers)
     assert response.status_code == 200
     body = response.json()
     assert body["code"] == code
@@ -30,17 +32,19 @@ def test_stats_cuenta_hits_y_ultimo_acceso(client: TestClient) -> None:
     assert sum(dia["hits"] for dia in body["daily"]) == 3
 
 
-def test_stats_sin_hits_rellena_ceros(client: TestClient) -> None:
+def test_stats_sin_hits_rellena_ceros(client: TestClient, auth_headers: dict[str, str]) -> None:
     code = _crear_link(client)
-    body = client.get(f"/links/{code}/stats").json()
+    body = client.get(f"/links/{code}/stats", headers=auth_headers).json()
     assert body["total_hits"] == 0
     assert body["last_visited_at"] is None
     assert len(body["daily"]) == 30
     assert all(dia["hits"] == 0 for dia in body["daily"])
 
 
-def test_stats_de_link_inexistente_devuelve_404(client: TestClient) -> None:
-    assert client.get("/links/noexiste/stats").status_code == 404
+def test_stats_de_link_inexistente_devuelve_404(
+    client: TestClient, auth_headers: dict[str, str]
+) -> None:
+    assert client.get("/links/noexiste/stats", headers=auth_headers).status_code == 404
 
 
 def test_visitas_fuera_de_ventana_cuentan_en_total_pero_no_en_daily(

@@ -9,6 +9,7 @@ import app.models  # noqa: F401
 from app.config import Settings, get_settings
 from app.database import get_session
 from app.main import app
+from app.rate_limit import limiter
 
 
 @pytest.fixture
@@ -41,3 +42,15 @@ def client(session: Session, settings: Settings) -> Iterator[TestClient]:
     app.dependency_overrides[get_settings] = lambda: settings
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def auth_headers(settings: Settings) -> dict[str, str]:
+    return {"X-API-Key": settings.api_key}
+
+
+@pytest.fixture(autouse=True)
+def reset_limiter() -> Iterator[None]:
+    limiter.reset()
+    yield
+    limiter.reset()
