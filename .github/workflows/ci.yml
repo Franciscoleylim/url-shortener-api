@@ -31,3 +31,42 @@ jobs:
         run: uv sync --locked
       - name: Pruebas con cobertura mínima 80%
         run: uv run pytest
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: uv sync --locked
+      - name: Bandit (análisis estático de seguridad)
+        run: uv run bandit -r app -ll
+      - name: pip-audit (vulnerabilidades en dependencias)
+        run: uv run pip-audit
+
+  smoke:
+    runs-on: ubuntu-latest
+    needs: [test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: uv sync --locked
+      - name: Levantar la API y probar el flujo completo
+        env:
+          API_KEY: clave-smoke-ci
+        run: |
+          uv run uvicorn app.main:app --port 8000 &
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8000/health && break; sleep 0.5; done
+          code=$(curl -sf -X POST http://127.0.0.1:8000/links \
+            -H 'Content-Type: application/json' \
+            -d '{"target_url":"https://example.com/smoke"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["code"])')
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/$code)" = "307"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/links/$code/stats)" = "401"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "X-API-Key: $API_KEY" http://127.0.0.1:8000/links/$code/stats)" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X DELETE -H "X-API-Key: $API_KEY" http://127.0.0.1:8000/links/$code)" = "204"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/$code)" = "404"
