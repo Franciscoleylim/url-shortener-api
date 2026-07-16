@@ -11,6 +11,10 @@ dependencies = [
 ]
 
 [dependency-groups]
+agent = [
+    "openai>=2.6",
+    "httpx>=0.28",
+]
 dev = [
     "pytest>=8.3",
     "pytest-cov>=6.0",
@@ -32,7 +36,7 @@ select = ["E", "W", "F", "I", "UP", "B", "SIM", "C4"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=app --cov-report=term-missing --cov-fail-under=80"
+addopts = "--cov=app --cov=agent --cov-report=term-missing --cov-fail-under=80"
 
 [tool.coverage.report]
 show_missing = true
