@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Instalar dependencias
-        run: uv sync --locked
+        run: uv sync --locked --all-groups
       - name: Pruebas con cobertura mínima 80%
         run: uv run pytest
 
@@ -42,7 +42,7 @@ jobs:
       - name: Instalar dependencias
         run: uv sync --locked
       - name: Bandit (análisis estático de seguridad)
-        run: uv run bandit -r app -ll
+        run: uv run bandit -r app agent -ll
       - name: pip-audit (vulnerabilidades en dependencias)
         run: uv run pip-audit
 
