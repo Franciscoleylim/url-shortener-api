@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Herramientas
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Entorno y datos locales
+.env
+*.db
+*.sqlite3
+
+# Sistema operativo
+.DS_Store
+
+# Artefactos temporales de PR
+.pr-body.md
